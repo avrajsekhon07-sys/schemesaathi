@@ -53,7 +53,10 @@ test("SC woman engineering student in Punjab", () => {
 test("senior woman in Punjab with low income", () => {
   const r = match({ ...base, age: 72, gender: "f", income: 50000, sit: ["ration"] });
   const { likely } = ids(r);
-  for (const id of ["pb-old-age", "vay-vandana", "pb-mmsy", "pmgkay", "pb-mawan-dheeyan"]) assert.ok(likely.includes(id), `expected ${id}`);
+  for (const id of ["pb-old-age", "vay-vandana", "pb-mmsy", "pmgkay"]) assert.ok(likely.includes(id), `expected ${id}`);
+  // Unclear whether a state pensioner can also get Mawan Dheeyan, so it must not be counted in the total.
+  assert.ok(ids(r).maybe.includes("pb-mawan-dheeyan"));
+  assert.equal(r.totals.yearly, 18000);
   assert.ok(!likely.includes("apy") && !likely.includes("pmjjby"), "age-limited schemes must not show");
   assert.equal(r.totals.cover, 1000000, "health covers should not stack");
 });

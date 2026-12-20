@@ -30,6 +30,10 @@
   const inPunjab = (p) => p.state === "PB";
   const isStudent = (p, levels) => has(p, "student") && (!levels || levels.includes(p.studentLevel));
   const workerLike = (p) => has(p, "worker") || has(p, "vendor") || has(p, "artisan");
+  // True when the person qualifies for one of Punjab's ₹1,500 social security pensions (old age, widow, disability).
+  const pbPension = (p) => inPunjab(p) && lowIncome(p, 60000) && (
+    (female(p) && p.age >= 58) || (!female(p) && p.age >= 65) ||
+    (female(p) && sit(p, "widow") && p.age < 58) || sit(p, "disability"));
 
   const DOCS = {
     aadhaar: { en: "Aadhaar card", hi: "आधार कार्ड" },
@@ -160,7 +164,8 @@
       docs: ["aadhaar", "voter", "bank", "caste"],
       url: "https://connect.punjab.gov.in/", source: "https://theprint.in/india/punjab-govt-issues-notification-for-implementation-of-financial-assistance-scheme-for-women/2896434",
       money: { yearly: (p) => (p.category === "sc" ? 18000 : 12000) },
-      check: (p) => inPunjab(p) && female(p) && p.age >= 18 && !p.taxpayer && !has(p, "govt") ? "likely" : null,
+      // The rules don't say whether women already on a state pension can get both, so those cases are "maybe".
+      check: (p) => inPunjab(p) && female(p) && p.age >= 18 && !p.taxpayer && !has(p, "govt") ? (pbPension(p) ? "maybe" : "likely") : null,
     },
     {
       id: "pb-free-bus", level: "PB", cat: "women",
