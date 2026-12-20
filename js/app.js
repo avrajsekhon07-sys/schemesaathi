@@ -8,6 +8,10 @@
   const T = {
     en: {
       footer: "SchemeSaathi is an independent student project, not a government website. Eligibility shown here is a guide only; the department running each scheme makes the final decision. Rules last checked December 2026.",
+      eyebrow: "Free · Made for every Indian family",
+      trust1: "Always free", trust2: "Works in Hindi", trust3: "Official links only",
+      previewHead: "Your results could look like this",
+      pillYear: "/yr", pillOnce: "one-time", pillCover: "cover",
       heroTitle: "Find the government schemes you're entitled to.",
       heroSub: "Scholarships, pensions, free health cover, farm support, business loans and more. Answer 8 quick questions and see what you may qualify for.",
       start: "Find my schemes",
@@ -83,6 +87,10 @@
     },
     hi: {
       footer: "स्कीमसाथी एक स्वतंत्र छात्र परियोजना है, सरकारी वेबसाइट नहीं। यहाँ दिखाई गई पात्रता केवल मार्गदर्शन है; अंतिम निर्णय योजना चलाने वाला विभाग करता है। नियम दिसंबर 2026 में जाँचे गए।",
+      eyebrow: "मुफ़्त · हर भारतीय परिवार के लिए",
+      trust1: "हमेशा मुफ़्त", trust2: "हिंदी में भी", trust3: "केवल आधिकारिक लिंक",
+      previewHead: "आपके नतीजे कुछ ऐसे दिख सकते हैं",
+      pillYear: "/वर्ष", pillOnce: "एकमुश्त", pillCover: "कवर",
       heroTitle: "जिन सरकारी योजनाओं पर आपका हक़ है, उन्हें खोजें।",
       heroSub: "छात्रवृत्ति, पेंशन, मुफ़्त इलाज, किसान सहायता, व्यवसाय ऋण और बहुत कुछ। 8 आसान सवालों के जवाब दें और देखें कि आप किन योजनाओं के पात्र हो सकते हैं।",
       start: "मेरी योजनाएँ खोजें",
@@ -192,9 +200,20 @@
   const short = (n) => n >= 100000 ? `₹${(n / 100000).toLocaleString("en-IN", { maximumFractionDigits: 1 })} ${lang === "hi" ? "लाख" : "lakh"}` : rupees(n);
 
   // ------------------------------------------------------------------ building blocks
-  const choice = (name, value, label, selected, multi = false) =>
-    `<button type="button" class="choice${multi ? " multi" : ""}" data-field="${name}" data-value="${value}" aria-pressed="${selected ? "true" : "false"}">
-       <span class="tick" aria-hidden="true"></span><span>${esc(label)}</span></button>`;
+  // Pictures next to answers make the questions quicker to scan, and easier for people who don't read easily.
+  const ICONS = {
+    area: { rural: "🏡", urban: "🏙️" },
+    gender: { f: "👩", m: "👨", o: "🧑" },
+    occ: { student: "🎓", farmer: "🌾", worker: "👷", vendor: "🛒", artisan: "🧵", business: "🏪", private: "💼",
+      govt: "🏛️", homemaker: "🏠", unemployed: "🔍", retired: "🧓" },
+    sit: { ration: "🍚", disability: "♿", widow: "🕊️", pregnant: "🤰", daughter10: "👧", daughterMarriage: "💍",
+      noPucca: "🛖", noLPG: "🔥", roof: "☀️" },
+  };
+  const choice = (name, value, label, selected, multi = false) => {
+    const icon = ICONS[name] && ICONS[name][value];
+    return `<button type="button" class="choice${multi ? " multi" : ""}${icon ? " has-icon" : ""}" data-field="${name}" data-value="${value}" aria-pressed="${selected ? "true" : "false"}">
+       ${icon ? `<span class="c-icon" aria-hidden="true">${icon}</span>` : ""}<span class="c-label">${esc(label)}</span><span class="tick" aria-hidden="true"></span></button>`;
+  };
 
   const yesNo = (name) => `
     <div class="yn" role="group" aria-label="${esc(t(name))}">
@@ -215,7 +234,7 @@
             ${STATES.map(([c, en, hi]) => `<option value="${c}" ${answers.state === c ? "selected" : ""}>${lang === "hi" ? hi : en}</option>`).join("")}
           </select></label>
         <p class="field-label">${t("area")}</p>
-        <div class="grid2">${choice("area", "rural", t("rural"), answers.area === "rural")}${choice("area", "urban", t("urban"), answers.area === "urban")}</div>`,
+        <div class="grid2 big-choices">${choice("area", "rural", t("rural"), answers.area === "rural")}${choice("area", "urban", t("urban"), answers.area === "urban")}</div>`,
       valid: () => answers.state && answers.area,
     },
     { // 2 age
@@ -231,7 +250,7 @@
     },
     { // 3 gender
       title: "q3", help: "q3h",
-      body: () => `<div class="stack">${["f", "m", "o"].map((g) => choice("gender", g, t({ f: "female", m: "male", o: "other" }[g]), answers.gender === g)).join("")}</div>`,
+      body: () => `<div class="grid3">${["f", "m", "o"].map((g) => choice("gender", g, t({ f: "female", m: "male", o: "other" }[g]), answers.gender === g)).join("")}</div>`,
       valid: () => !!answers.gender, auto: true,
     },
     { // 4 income
@@ -277,13 +296,13 @@
           }
           return "";
         };
-        return `<div class="stack">${Object.keys(T.en.occ).map((k) => choice("occ", k, t("occ")[k], occ.includes(k), true) + follow(k)).join("")}</div>`;
+        return `<div class="stack two">${Object.keys(T.en.occ).map((k) => choice("occ", k, t("occ")[k], occ.includes(k), true) + follow(k)).join("")}</div>`;
       },
       valid: () => (answers.occ || []).length > 0 && (!(answers.occ || []).includes("student") || !!answers.studentLevel),
     },
     { // 7 situations
       title: "q7", help: "q7h",
-      body: () => `<div class="stack">${Object.keys(T.en.sits).map((k) => choice("sit", k, t("sits")[k], (answers.sit || []).includes(k), true)).join("")}</div>`,
+      body: () => `<div class="stack two">${Object.keys(T.en.sits).map((k) => choice("sit", k, t("sits")[k], (answers.sit || []).includes(k), true)).join("")}</div>`,
       valid: () => true,
     },
     { // 8 last checks
@@ -295,42 +314,75 @@
   const N = QUESTIONS.length;
 
   // ------------------------------------------------------------------ screens
+  // Short "what you get" label shown as a pill on cards and in the hero preview.
+  function pill(s, p) {
+    const v = (x) => (typeof x === "function" ? x(p || {}) : x || 0);
+    if (v(s.money.yearly)) return `${short(v(s.money.yearly))}${t("pillYear")}`;
+    if (v(s.money.once)) return `${short(v(s.money.once))} ${t("pillOnce")}`;
+    if (v(s.money.cover)) return `${short(v(s.money.cover))} ${t("pillCover")}`;
+    return "";
+  }
+
   function renderHome() {
-    const cats = Object.entries(CATEGORIES).map(([, c]) => `<li><span aria-hidden="true">${c.icon}</span>${esc(L(c))}</li>`).join("");
+    const counts = {};
+    SCHEMES.forEach((s) => { counts[s.cat] = (counts[s.cat] || 0) + 1; });
+    const cats = Object.entries(CATEGORIES).map(([k, c]) =>
+      `<li class="tile" data-cat="${k}"><span class="tile-icon" aria-hidden="true">${c.icon}</span>
+         <span class="tile-name">${esc(L(c))}</span><span class="tile-count">${counts[k] || 0}</span></li>`).join("");
     const canResume = Object.keys(answers).length > 0;
+    const preview = ["pragati", "pm-kisan", "pb-mmsy"].map((id, i) => {
+      const s = SCHEMES.find((x) => x.id === id);
+      return `<div class="mini mini-${i + 1}" data-cat="${s.cat}">
+        <span class="mini-icon">${CATEGORIES[s.cat].icon}</span>
+        <div><b>${esc(L(s.name))}</b><span class="mini-pill">${esc(pill(s, { category: "gen" }))}</span></div>
+        <span class="mini-check" aria-hidden="true">✓</span></div>`;
+    }).join("");
     app.innerHTML = `
       <section class="hero">
-        <p class="eyebrow">SchemeSaathi</p>
-        <h1>${esc(t("heroTitle"))}</h1>
-        <p class="tagline">Aapka haq, aap tak.</p>
-        <p class="lead">${esc(t("heroSub"))}</p>
-        <div class="cta-row">
-          <button type="button" class="btn primary big" data-action="start">${esc(t("start"))} <span aria-hidden="true">→</span></button>
-          ${canResume ? `<button type="button" class="btn ghost" data-action="resume">${esc(t("resume"))}</button>` : ""}
+        <div class="hero-text">
+          <p class="eyebrow"><span aria-hidden="true">🇮🇳</span> ${esc(t("eyebrow"))}</p>
+          <h1>${esc(t("heroTitle"))}</h1>
+          <p class="tagline">“Aapka haq, aap tak.”</p>
+          <p class="lead">${esc(t("heroSub"))}</p>
+          <div class="cta-row">
+            <button type="button" class="btn primary big" data-action="start">${esc(t("start"))} <span aria-hidden="true">→</span></button>
+            ${canResume ? `<button type="button" class="btn ghost" data-action="resume">${esc(t("resume"))}</button>` : ""}
+          </div>
+          <ul class="trust">
+            <li>✓ ${esc(t("trust1"))}</li><li>✓ ${esc(t("trust2"))}</li><li>✓ ${esc(t("trust3"))}</li>
+          </ul>
         </div>
-        <dl class="stats">
-          <div><dt>${SCHEMES.length}</dt><dd>${esc(t("stat1"))}</dd></div>
-          <div><dt>2</dt><dd>${esc(t("stat2"))}</dd></div>
-          <div><dt>${esc(t("stat3v"))}</dt><dd>${esc(t("stat3"))}</dd></div>
-          <div><dt>${esc(t("stat4v"))}</dt><dd>${esc(t("stat4"))}</dd></div>
-        </dl>
+        <div class="hero-art" aria-hidden="true">
+          <div class="preview">
+            <p class="preview-head">${esc(t("previewHead"))}</p>
+            <p class="preview-total"><b>₹56,000</b> ${esc(t("perYearCash"))}</p>
+            ${preview}
+          </div>
+        </div>
       </section>
-      <section class="panel">
+      <dl class="stats">
+        <div><span aria-hidden="true">📋</span><dt>${SCHEMES.length}</dt><dd>${esc(t("stat1"))}</dd></div>
+        <div><span aria-hidden="true">⏱️</span><dt>2</dt><dd>${esc(t("stat2"))}</dd></div>
+        <div><span aria-hidden="true">🙅</span><dt>${esc(t("stat3v"))}</dt><dd>${esc(t("stat3"))}</dd></div>
+        <div><span aria-hidden="true">🔒</span><dt>${esc(t("stat4v"))}</dt><dd>${esc(t("stat4"))}</dd></div>
+      </dl>
+      <section class="section">
         <h2>${esc(t("howTitle"))}</h2>
         <ol class="how">
-          <li><b>1</b><div><h3>${esc(t("how1t"))}</h3><p>${esc(t("how1"))}</p></div></li>
-          <li><b>2</b><div><h3>${esc(t("how2t"))}</h3><p>${esc(t("how2"))}</p></div></li>
-          <li><b>3</b><div><h3>${esc(t("how3t"))}</h3><p>${esc(t("how3"))}</p></div></li>
+          <li><b>1</b><span class="how-icon" aria-hidden="true">📝</span><h3>${esc(t("how1t"))}</h3><p>${esc(t("how1"))}</p></li>
+          <li><b>2</b><span class="how-icon" aria-hidden="true">🎯</span><h3>${esc(t("how2t"))}</h3><p>${esc(t("how2"))}</p></li>
+          <li><b>3</b><span class="how-icon" aria-hidden="true">🏛️</span><h3>${esc(t("how3t"))}</h3><p>${esc(t("how3"))}</p></li>
         </ol>
       </section>
-      <section class="panel">
+      <section class="section">
         <h2>${esc(t("coverTitle"))}</h2>
-        <ul class="cats">${cats}</ul>
         <p class="muted">${esc(t("coverNote"))}</p>
+        <ul class="tiles">${cats}</ul>
       </section>
-      <section class="panel privacy">
-        <span aria-hidden="true">🔒</span>
+      <section class="privacy">
+        <span class="privacy-icon" aria-hidden="true">🔒</span>
         <div><h2>${esc(t("privacyTitle"))}</h2><p>${esc(t("privacy"))}</p></div>
+        <button type="button" class="btn light" data-action="start">${esc(t("start"))} →</button>
       </section>`;
   }
 
@@ -364,8 +416,9 @@
     };
   }
 
-  function card(s, kind) {
+  function card(s, kind, p) {
     const c = CATEGORIES[s.cat];
+    const amount = pill(s, p);
     return `
       <article class="card ${kind}" data-cat="${s.cat}">
         <div class="card-head">
@@ -375,6 +428,7 @@
             <p class="badges"><span class="badge ${s.level === "central" ? "central" : "state"}">${esc(t(s.level === "central" ? "central" : s.level))}</span>
               <span class="badge cat">${esc(L(c))}</span></p>
           </div>
+          ${amount ? `<span class="amount">${esc(amount)}</span>` : ""}
         </div>
         <p class="benefit">${esc(L(s.benefit))}</p>
         <details>
@@ -392,7 +446,8 @@
   }
 
   function renderResults() {
-    const r = match(profile());
+    const prof = profile();
+    const r = match(prof);
     const total = r.likely.length + r.maybe.length;
     const usedCats = [...new Set([...r.likely, ...r.maybe].map((s) => s.cat))];
     if (filter !== "all" && !usedCats.includes(filter)) filter = "all";
@@ -400,9 +455,9 @@
     const docKeys = [...new Set(r.likely.flatMap((s) => s.docs))];
 
     const money = [
-      r.totals.yearly ? `<div class="money"><b>${rupees(r.totals.yearly)}</b><span>${esc(t("perYearCash"))}</span></div>` : "",
-      r.totals.once ? `<div class="money"><b>${short(r.totals.once)}</b><span>${esc(t("oneTime"))}</span></div>` : "",
-      r.totals.cover ? `<div class="money"><b>${short(r.totals.cover)}</b><span>${esc(t("cover"))}</span></div>` : "",
+      r.totals.yearly ? `<div class="money"><span class="m-icon" aria-hidden="true">💰</span><b data-n="${r.totals.yearly}" data-fmt="full">${rupees(r.totals.yearly)}</b><span>${esc(t("perYearCash"))}</span></div>` : "",
+      r.totals.once ? `<div class="money"><span class="m-icon" aria-hidden="true">🎁</span><b data-n="${r.totals.once}" data-fmt="short">${short(r.totals.once)}</b><span>${esc(t("oneTime"))}</span></div>` : "",
+      r.totals.cover ? `<div class="money"><span class="m-icon" aria-hidden="true">🛡️</span><b data-n="${r.totals.cover}" data-fmt="short">${short(r.totals.cover)}</b><span>${esc(t("cover"))}</span></div>` : "",
     ].join("");
 
     const likelyList = show(r.likely), maybeList = show(r.maybe);
@@ -422,9 +477,9 @@
         ${usedCats.map((c) => `<button type="button" class="chip" data-filter="${c}" aria-pressed="${filter === c}">${CATEGORIES[c].icon} ${esc(L(CATEGORIES[c]))}</button>`).join("")}
       </div>` : ""}
       ${likelyList.length ? `<section class="group"><h2><span class="dot likely"></span>${esc(t("likely"))} <small>${likelyList.length}</small></h2>
-        <p class="muted">${esc(t("likelySub"))}</p><div class="cards">${likelyList.map((s) => card(s, "likely")).join("")}</div></section>` : ""}
+        <p class="muted">${esc(t("likelySub"))}</p><div class="cards">${likelyList.map((s) => card(s, "likely", prof)).join("")}</div></section>` : ""}
       ${maybeList.length ? `<section class="group"><h2><span class="dot maybe"></span>${esc(t("maybe"))} <small>${maybeList.length}</small></h2>
-        <p class="muted">${esc(t("maybeSub"))}</p><div class="cards">${maybeList.map((s) => card(s, "maybe")).join("")}</div></section>` : ""}
+        <p class="muted">${esc(t("maybeSub"))}</p><div class="cards">${maybeList.map((s) => card(s, "maybe", prof)).join("")}</div></section>` : ""}
       ${docKeys.length ? `<section class="panel docs-panel"><h2>${esc(t("docsTitle"))}</h2><p class="muted">${esc(t("docsSub"))}</p>
         <ul class="checklist">${docKeys.map((d) => `<li><label><input type="checkbox"> ${esc(L(DOCS[d]))}</label></li>`).join("")}</ul></section>` : ""}`;
   }
@@ -433,6 +488,7 @@
     document.documentElement.lang = lang === "hi" ? "hi" : "en";
     document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
     document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+    if (!focus) app.classList.remove("enter"); // re-renders after a tap must not replay the entrance animation
     if (step === 0) renderHome();
     else if (step <= N) renderQuestion();
     else renderResults();
@@ -440,7 +496,24 @@
       const h = app.querySelector("h1");
       if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
       window.scrollTo(0, 0);
+      // Gentle entrance animation, only when moving to a new screen (not on every tap).
+      app.classList.remove("enter"); void app.offsetWidth; app.classList.add("enter");
+      if (step > N) countUp();
     }
+  }
+
+  // Results totals count up from zero: a small moment of delight when people see what they may get.
+  function countUp() {
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    app.querySelectorAll("[data-n]").forEach((el) => {
+      const target = Number(el.dataset.n), fmt = el.dataset.fmt === "short" ? short : rupees, t0 = performance.now(), dur = 900;
+      const tick = (now) => {
+        const k = Math.min(1, (now - t0) / dur), eased = 1 - Math.pow(1 - k, 3);
+        el.textContent = fmt(k < 1 ? Math.round((target * eased) / 1000) * 1000 : target);
+        if (k < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
   }
 
   const go = (s) => { step = s; render(); };
